@@ -38,8 +38,8 @@
       <a href="apply.html" class="btn btn-info" style="display:block; text-align:center; margin-top:15px; text-decoration:none;"><i class="fas fa-hand-holding-usd"></i> ស្នើសុំកម្ចី / ពិនិត្យស្ថានភាព</a>
       <div id="forgotPasswordBox" style="display:none; margin-top:12px; padding:12px; background:#f8f9fa; border-radius:8px; font-size:13px; text-align:center;">
         <p style="margin:0 0 10px;">ពាក្យសម្ងាត់រក្សាទុកលើ Cloud ដូច្នេះមានតែអ្នកគ្រប់គ្រងទេដែលអាចកំណត់ជាថ្មីបាន។ សូមទាក់ទងអ្នកគ្រប់គ្រង៖</p>
-        <a href="https://t.me/Samross_Ph_Care" target="_blank" rel="noopener" class="btn btn-info btn-sm" style="width:100%; display:block; margin-bottom:8px;"><i class="fab fa-telegram"></i> ទាក់ទងតាម Telegram</a>
-        <p style="margin:0;"><i class="fas fa-phone"></i> 096 666 7292 &nbsp;/&nbsp; 088 887 6150</p>
+        <a data-biz="telegramLink" href="https://t.me/Samross_Ph_Care" target="_blank" rel="noopener" class="btn btn-info btn-sm" style="width:100%; display:block; margin-bottom:8px;"><i class="fab fa-telegram"></i> ទាក់ទងតាម Telegram</a>
+        <p style="margin:0;" data-biz-block="phonesLine"><i class="fas fa-phone"></i> 096 666 7292 &nbsp;/&nbsp; 088 887 6150</p>
       </div>
       <!-- Supabase connection settings — hidden by default; the app already ships with a working
            default connection (see getCloudSettings() in cloud-sync.js), so ordinary officers never
@@ -59,8 +59,8 @@
 
 
     <div class="app-footer">
-      <p>&copy; <span class="footer-year"></span> Sopheak Loan Management (Hem Sopheak) — រក្សាសិទ្ធិគ្រប់យ៉ាង។</p>
-      <p><i class="fab fa-telegram"></i> Telegram: Hem Sopheak &nbsp;|&nbsp; <i class="fab fa-facebook"></i> Facebook: Hem Sopheak &nbsp;|&nbsp; <i class="fas fa-phone-alt"></i> 088 887 6150 - 096 666 7292</p>
+      <p data-biz-block="footerCopyright">&copy; <span class="footer-year"></span> Sopheak Loan Management (Hem Sopheak) — រក្សាសិទ្ធិគ្រប់យ៉ាង។</p>
+      <p data-biz-block="footerContact"><i class="fab fa-telegram"></i> Telegram: Hem Sopheak &nbsp;|&nbsp; <i class="fab fa-facebook"></i> Facebook: Hem Sopheak &nbsp;|&nbsp; <i class="fas fa-phone-alt"></i> 088 887 6150 - 096 666 7292</p>
     </div>
   </div>
 
@@ -1128,7 +1128,25 @@
             </div>
         </div>
         <div id="settingsSubTab" class="sub-tab-content">
-            <div class="analysis-grid">
+<div class="analysis-grid">
+<div class="card" id="bizSettingsCard" style="display:none; grid-column: 1 / -1;">
+<h4><i class="fas fa-building"></i> ព័ត៌មានអាជីវកម្ម</h4>
+<p style="font-size:13px;opacity:.8;margin-top:0;">បង្ហាញនៅទំព័រចូល និងជើងទំព័រ។ ស្ថាប័ននីមួយៗដាក់ព័ត៌មានរបស់ខ្លួនបាន ដោយមិនកែកូដ។</p>
+<div class="grid autofit" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+<div><label for="bizCompanyName"><i class="fas fa-building"></i> ឈ្មោះអាជីវកម្ម</label><input id="bizCompanyName" type="text"/></div>
+<div><label for="bizPhone1"><i class="fas fa-phone"></i> លេខទូរសព្ទទី 1</label><input id="bizPhone1" type="text"/></div>
+<div><label for="bizPhone2"><i class="fas fa-phone-alt"></i> លេខទូរសព្ទទី 2</label><input id="bizPhone2" type="text"/></div>
+<div><label for="bizTelegramUser"><i class="fab fa-telegram"></i> Telegram username (គ្មាន @)</label><input id="bizTelegramUser" type="text" placeholder="ឧ. Samross_Ph_Care"/></div>
+<div><label for="bizTelegramLabel"><i class="fab fa-telegram"></i> ឈ្មោះ Telegram ដែលបង្ហាញ</label><input id="bizTelegramLabel" type="text"/></div>
+<div><label for="bizFacebookLabel"><i class="fab fa-facebook"></i> ឈ្មោះ Facebook ដែលបង្ហាញ</label><input id="bizFacebookLabel" type="text"/></div>
+<div><label for="bizQr1Label"><i class="fas fa-qrcode"></i> QR បង់ប្រាក់ទី 1 (ឈ្មោះ)</label><input id="bizQr1Label" type="text"/><input type="file" accept="image/*" onchange="bizHandleQrFile(0, this)" style="margin-top:6px;"/><img id="bizQr1Preview" alt="QR 1" style="display:none;max-width:120px;margin-top:6px;"/></div>
+<div><label for="bizQr2Label"><i class="fas fa-qrcode"></i> QR បង់ប្រាក់ទី 2 (ឈ្មោះ)</label><input id="bizQr2Label" type="text"/><input type="file" accept="image/*" onchange="bizHandleQrFile(1, this)" style="margin-top:6px;"/><img id="bizQr2Preview" alt="QR 2" style="display:none;max-width:120px;margin-top:6px;"/></div>
+</div>
+<div class="modal-actions" style="margin-top:12px;justify-content:flex-start;">
+<button type="button" class="btn btn-success" onclick="saveBusinessProfile()"><i class="fas fa-save"></i> រក្សាទុក</button>
+<button type="button" class="btn btn-muted" onclick="resetBusinessProfile()"><i class="fas fa-undo"></i> ត្រឡប់ទៅលំនាំដើម</button>
+</div>
+</div>
                 <div class="card">
                     <h4><i class="fas fa-tags"></i> ប្រភេទចំណាយ</h4>
                     <form id="expenseCategoryForm" style="display:flex; gap: 8px; margin-bottom: 12px;">
@@ -1696,8 +1714,8 @@
     </div>
     
     <div class="app-footer">
-      <p>&copy; <span class="footer-year"></span> Sopheak Loan Management (Hem Sopheak) — រក្សាសិទ្ធិគ្រប់យ៉ាង។</p>
-      <p><i class="fab fa-telegram"></i> Telegram: Hem Sopheak &nbsp;|&nbsp; <i class="fab fa-facebook"></i> Facebook: Hem Sopheak &nbsp;|&nbsp; <i class="fas fa-phone-alt"></i> 088 887 6150 - 096 666 7292</p>
+      <p data-biz-block="footerCopyright">&copy; <span class="footer-year"></span> Sopheak Loan Management (Hem Sopheak) — រក្សាសិទ្ធិគ្រប់យ៉ាង។</p>
+      <p data-biz-block="footerContact"><i class="fab fa-telegram"></i> Telegram: Hem Sopheak &nbsp;|&nbsp; <i class="fab fa-facebook"></i> Facebook: Hem Sopheak &nbsp;|&nbsp; <i class="fas fa-phone-alt"></i> 088 887 6150 - 096 666 7292</p>
     </div>
   </div>
 
@@ -1806,6 +1824,7 @@
   <script src="js/installments.js"></script>
   <script src="js/pawn.js"></script>
   <script src="js/loan-precheck.js"></script>
+  <script src="js/business-profile.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/cloud-sync.js"></script>
   <script src="js/db.js"></script>
