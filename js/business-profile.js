@@ -15,8 +15,13 @@ const BUSINESS_DEFAULTS = {
     phones: ['096 666 7292', '088 887 6150'],
     telegramUser: 'Samross_Ph_Care',      // https://t.me/<telegramUser>
     telegramLabel: 'Hem Sopheak',
-    facebookLabel: 'Hem Sopheak'
+    facebookLabel: 'Hem Sopheak',
+    address: '',                 // used in the contract (if switched on)
+    lateFeeRate: '2.25',         // % per month, printed in the late-payment notice under the schedule
+    contractLender: false        // true = fill the lender's name / address / phone in the printed contract
 };
+// !! When you SELL a copy: replace the owner values above with neutral ones (e.g. 'Your Company', phones []),
+// and delete the QR_PAYMENT_* images at the top of loans.js, so a client never prints YOUR contact details or bank QR.
 
 let __bizStored = {};            // what is saved in the database (only the overrides)
 let __bizPendingQr = {};         // QR images chosen in the form but not saved yet: { 0: dataUrl, 1: dataUrl }
@@ -28,8 +33,8 @@ function bizEsc(v) {
 // QR defaults come from the images that were embedded in loans.js (if they still exist)
 function bizDefaultQr() {
     return [
-        { label: 'Wing Bank KHQR', src: typeof QR_PAYMENT_WING_BANK !== 'undefined' ? QR_PAYMENT_WING_BANK : '' },
-        { label: 'KHQR', src: typeof QR_PAYMENT_KHQR !== 'undefined' ? QR_PAYMENT_KHQR : '' }
+        { label: 'Wing Bank — SOPHEAK HEM', src: typeof QR_PAYMENT_WING_BANK !== 'undefined' ? QR_PAYMENT_WING_BANK : '' },
+        { label: 'KHQR — HEM SOPHEAK', src: typeof QR_PAYMENT_KHQR !== 'undefined' ? QR_PAYMENT_KHQR : '' }
     ];
 }
 
@@ -38,16 +43,20 @@ function getBusinessProfile() {
     const s = __bizStored || {};
     const phones = Array.isArray(s.phones) && s.phones.filter(Boolean).length ? s.phones.filter(Boolean) : BUSINESS_DEFAULTS.phones;
     const defQr = bizDefaultQr();
-    const qr = defQr.map((d, i) => {
-        const o = (Array.isArray(s.qr) && s.qr[i]) || {};
-        return { label: o.label || d.label, src: o.src || d.src };
-    });
+    // Never configured -> use the images embedded in loans.js. Once saved, the saved list is authoritative:
+    // an empty slot stays empty, so a client's printouts can never fall back to YOUR payment QR.
+    const qr = Array.isArray(s.qr)
+        ? defQr.map((d, i) => ({ label: (s.qr[i] && s.qr[i].label) || '', src: (s.qr[i] && s.qr[i].src) || '' }))
+        : defQr;
     return {
         companyName: s.companyName || BUSINESS_DEFAULTS.companyName,
         phones,
         telegramUser: s.telegramUser !== undefined && s.telegramUser !== null ? s.telegramUser : BUSINESS_DEFAULTS.telegramUser,
         telegramLabel: s.telegramLabel || BUSINESS_DEFAULTS.telegramLabel,
         facebookLabel: s.facebookLabel || BUSINESS_DEFAULTS.facebookLabel,
+        address: s.address !== undefined && s.address !== null ? s.address : BUSINESS_DEFAULTS.address,
+        lateFeeRate: s.lateFeeRate !== undefined && s.lateFeeRate !== null ? String(s.lateFeeRate) : BUSINESS_DEFAULTS.lateFeeRate,
+        contractLender: s.contractLender !== undefined ? !!s.contractLender : BUSINESS_DEFAULTS.contractLender,
         qr
     };
 }
@@ -63,6 +72,43 @@ function bizContactLineHtml(p) {
     if (p.facebookLabel) parts.push(`<i class="fab fa-facebook"></i> Facebook: ${bizEsc(p.facebookLabel)}`);
     if (p.phones.length) parts.push(`<i class="fas fa-phone-alt"></i> ${p.phones.map(bizEsc).join(' - ')}`);
     return parts.join(' &nbsp;|&nbsp; ');
+}
+
+// QR source must be an embedded image or an https link (never "javascript:" etc.)
+function bizSafeImageSrc(src) {
+    return /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(src || '') || /^https:\/\/[^\s"'<>]+$/.test(src || '') ? src : '';
+}
+
+// The block printed under every loan schedule (late-payment notice, how to pay, contact line, payment QR codes).
+// Same wording as before; every business-specific part now comes from the profile.
+function buildPrintFooterNoteHtml() {
+    const p = getBusinessProfile();
+    const tgAnchor = p.telegramUser ? `<a href="https://t.me/${encodeURIComponent(p.telegramUser)}">@${bizEsc(p.telegramUser)}</a>` : '';
+    const tg = tgAnchor ? tgAnchor + (p.telegramLabel ? ` (${bizEsc(p.telegramLabel)})` : '') : '';
+    const fb = p.facebookLabel ? `Facebook: ${bizEsc(p.facebookLabel)}` : '';
+    const phones = p.phones.map(x => bizEsc(String(x).replace(/\s+/g, ''))).join(' / ');
+    const rate = String(p.lateFeeRate || '').replace(/%/g, '').trim();
+
+    const paras = [];
+    if (rate) paras.push(`<p>ប្រសិនបើប្រាក់កម្ចីរបស់អ្នកមិនទាន់បានបង់ទាន់ពេលវេលា—សូមចងចាំថា ថ្លៃសេវាបន្ថែមលើការទូទាត់យឺតដែលមានអត្រា ${bizEsc(rate)}% ក្នុងមួយខែ នឹងត្រូវបានគណនាជារៀងរាល់ថ្ងៃ។ ដូច្នេះ សូមធ្វើការទូទាត់ឲ្យបានទាន់ពេលវេលា ដើម្បីជៀសវាងការគិតថ្លៃសេវាបន្ថែម និងរក្សាប្រវត្តិខ្ចីប្រាក់របស់អ្នក។</p>`);
+    const sendTo = [fb, tg ? `តេលេក្រាម ${tg}` : ''].filter(Boolean).join(' ឬ ');
+    if (sendTo) paras.push(`<p>សូមបញ្ជាក់រាល់ពេលបង់ប្រាក់៖ សូមពិនិត្យឈ្មោះគណនី និងលេខគណនីឲ្យបានច្បាស់លាស់ មុននឹងធ្វើការផ្ទេរប្រាក់។ បន្ទាប់ពីផ្ទេរប្រាក់រួច សូមផ្ញើវិក្កយបត្រ (Receipt) មកកាន់ ${sendTo}។</p>`);
+    const contactBits = [tg ? `តេលេក្រាម ${tg}` : '', fb].filter(Boolean).join(' ឬ ');
+    if (contactBits || phones) paras.push(`<p class="contact-line">សូមទាក់ទងមក ${contactBits}${phones ? ' — ខលទូរសព្ទ ' + phones : ''}</p>`);
+    paras.push('<p>សូមអគុណ!</p>');
+
+    const qrItems = p.qr.map(q => { const src = bizSafeImageSrc(q.src); return src ? `<div class="print-qr-item"><img src="${src}" alt="${bizEsc(q.label)}" /><div class="qr-label">${bizEsc(q.label)}</div></div>` : ''; }).join('');
+    return `<div class="print-footer-note">${paras.join('')}</div>` + (qrItems ? `<div class="print-qr-section">${qrItems}</div>` : '');
+}
+
+// Contract (loans.js): fill the lender's details from the profile when switched on
+function applyBusinessProfileToContract() {
+    if (typeof CONTRACT_LENDER === 'undefined') return;
+    const p = getBusinessProfile();
+    if (!p.contractLender) return;
+    CONTRACT_LENDER.name = p.companyName;
+    CONTRACT_LENDER.address = p.address || '';
+    CONTRACT_LENDER.phone = p.phones.join(' / ');
 }
 
 // ---------------------------------------------------------------------
@@ -85,6 +131,7 @@ function applyBusinessProfileToPage() {
         el.innerHTML = `&copy; <span class="footer-year">${year}</span> ${bizEsc(p.companyName)} — រក្សាសិទ្ធិគ្រប់យ៉ាង។`;
     });
     all('[data-biz-block="footerContact"]').forEach(el => { el.innerHTML = bizContactLineHtml(p); });
+    applyBusinessProfileToContract();
 }
 
 // ---------------------------------------------------------------------
@@ -125,10 +172,14 @@ function renderBusinessProfileForm() {
     set('bizTelegramUser', p.telegramUser);
     set('bizTelegramLabel', p.telegramLabel);
     set('bizFacebookLabel', p.facebookLabel);
+    set('bizAddress', p.address);
+    set('bizLateFeeRate', p.lateFeeRate);
+    const cl = document.getElementById('bizContractLender'); if (cl) cl.checked = !!p.contractLender;
     p.qr.forEach((q, i) => {
         set(`bizQr${i + 1}Label`, q.label);
         const img = document.getElementById(`bizQr${i + 1}Preview`);
-        if (img) { img.src = __bizPendingQr[i] || q.src || ''; img.style.display = (__bizPendingQr[i] || q.src) ? '' : 'none'; }
+        const shown = (i in __bizPendingQr) ? (__bizPendingQr[i] || '') : (q.src || '');
+        if (img) { img.src = shown; img.style.display = shown ? '' : 'none'; }
     });
 }
 
@@ -158,12 +209,18 @@ function bizHandleQrFile(slot, input) {
     reader.readAsDataURL(file);
 }
 
+function bizClearQr(slot) {
+    __bizPendingQr[slot] = '';                      // '' = remove this QR on the next save
+    const f = document.getElementById(`bizQr${slot + 1}Label`); if (f) f.value = '';
+    renderBusinessProfileForm();
+}
+
 function bizCollectForm() {
     const v = id => { const el = document.getElementById(id); return el ? String(el.value).trim() : ''; };
-    const stored = __bizStored || {};
+    const current = getBusinessProfile();           // what is shown now (defaults if nothing was saved yet)
     const qr = [0, 1].map(i => ({
         label: v(`bizQr${i + 1}Label`),
-        src: __bizPendingQr[i] || (stored.qr && stored.qr[i] && stored.qr[i].src) || ''
+        src: (i in __bizPendingQr) ? (__bizPendingQr[i] || '') : (current.qr[i] ? current.qr[i].src : '')
     }));
     return {
         companyName: v('bizCompanyName'),
@@ -171,6 +228,9 @@ function bizCollectForm() {
         telegramUser: v('bizTelegramUser').replace(/^@/, ''),
         telegramLabel: v('bizTelegramLabel'),
         facebookLabel: v('bizFacebookLabel'),
+        address: v('bizAddress'),
+        lateFeeRate: v('bizLateFeeRate').replace(/%/g, ''),
+        contractLender: !!(document.getElementById('bizContractLender') && document.getElementById('bizContractLender').checked),
         qr
     };
 }
@@ -181,6 +241,7 @@ async function saveBusinessProfile() {
     if (!data.companyName) { showToast('សូមបញ្ចូលឈ្មោះអាជីវកម្ម', 'error'); return; }
     if (data.phones.length === 0) { showToast('សូមបញ្ចូលលេខទូរសព្ទយ៉ាងតិចមួយ', 'error'); return; }
     if (data.telegramUser && !/^[A-Za-z0-9_]{3,64}$/.test(data.telegramUser)) { showToast('Telegram username មិនត្រឹមត្រូវ (អក្សរ លេខ និង _ ប៉ុណ្ណោះ)', 'error'); return; }
+    if (data.lateFeeRate && !(Number(data.lateFeeRate) >= 0 && Number(data.lateFeeRate) <= 100)) { showToast('អត្រាថ្លៃសេវាយឺតមិនត្រឹមត្រូវ (0-100)', 'error'); return; }
     try {
         await dbUpsertRows('business_profile', [{ id: 'main', data }]);
     } catch (e) {

@@ -2664,23 +2664,7 @@ function buildLoanScheduleHtml(loan, mode, paperSize) {
 
     // Late-payment fee notice + contact info + QR payment options, shown under the schedule
     // table on every printout.
-    const footerNoteHtml = `
-        <div class="print-footer-note">
-            <p>ប្រសិនបើប្រាក់កម្ចីរបស់អ្នកមិនទាន់បានបង់ទាន់ពេលវេលា—សូមចងចាំថា ថ្លៃសេវាបន្ថែមលើការទូទាត់យឺតដែលមានអត្រា 2.25% ក្នុងមួយខែ នឹងត្រូវបានគណនាជារៀងរាល់ថ្ងៃ។ ដូច្នេះ សូមធ្វើការទូទាត់ឲ្យបានទាន់ពេលវេលា ដើម្បីជៀសវាងការគិតថ្លៃសេវាបន្ថែម និងរក្សាប្រវត្តិខ្ចីប្រាក់របស់អ្នក។</p>
-            <p>សូមបញ្ជាក់រាល់ពេលបង់ប្រាក់៖ សូមពិនិត្យឈ្មោះគណនី និងលេខគណនីឲ្យបានច្បាស់លាស់ មុននឹងធ្វើការផ្ទេរប្រាក់។ បន្ទាប់ពីផ្ទេរប្រាក់រួច សូមផ្ញើវិក្កយបត្រ (Receipt) មកកាន់ Facebook: Hem Sopheak ឬ តេលេក្រាម <a href="https://t.me/Samross_Ph_Care">@Samross_Ph_Care</a> (Hem Sopheak)។</p>
-            <p class="contact-line">សូមទាក់ទងមក តេលេក្រាម <a href="https://t.me/Samross_Ph_Care">@Samross_Ph_Care</a> (Hem Sopheak) ឬ Facebook: Hem Sopheak — ខលទូរសព្ទ 0888876150 / 0966667292</p>
-            <p>សូមអគុណ!</p>
-        </div>
-        <div class="print-qr-section">
-            <div class="print-qr-item">
-                <img src="${QR_PAYMENT_WING_BANK}" alt="Wing Bank KHQR" />
-                <div class="qr-label">Wing Bank — SOPHEAK HEM</div>
-            </div>
-            <div class="print-qr-item">
-                <img src="${QR_PAYMENT_KHQR}" alt="KHQR" />
-                <div class="qr-label">KHQR — HEM SOPHEAK</div>
-            </div>
-        </div>`;
+    const footerNoteHtml = (typeof buildPrintFooterNoteHtml === 'function') ? buildPrintFooterNoteHtml() : '';   // business-profile.js
 
     let bodyHtml;
     if (paperSize === '80mm') {
