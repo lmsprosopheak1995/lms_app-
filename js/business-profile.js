@@ -43,11 +43,15 @@ function getBusinessProfile() {
     const s = __bizStored || {};
     const phones = Array.isArray(s.phones) && s.phones.filter(Boolean).length ? s.phones.filter(Boolean) : BUSINESS_DEFAULTS.phones;
     const defQr = bizDefaultQr();
-    // Never configured -> use the images embedded in loans.js. Once saved, the saved list is authoritative:
-    // an empty slot stays empty, so a client's printouts can never fall back to YOUR payment QR.
-    const qr = Array.isArray(s.qr)
+    // Never configured -> use the images embedded in loans.js. Once saved with this version (qrConfigured), the saved
+    // list is authoritative: an empty slot stays empty, so a client's printouts can never fall back to YOUR payment QR.
+    // Rows written by the first version of this editor have no qrConfigured flag: they keep the old per-slot fallback.
+    const qr = (s.qrConfigured === true && Array.isArray(s.qr))
         ? defQr.map((d, i) => ({ label: (s.qr[i] && s.qr[i].label) || '', src: (s.qr[i] && s.qr[i].src) || '' }))
-        : defQr;
+        : defQr.map((d, i) => {
+            const o = (Array.isArray(s.qr) && s.qr[i]) || {};
+            return { label: o.label || d.label, src: o.src || d.src };
+        });
     return {
         companyName: s.companyName || BUSINESS_DEFAULTS.companyName,
         phones,
@@ -231,6 +235,7 @@ function bizCollectForm() {
         address: v('bizAddress'),
         lateFeeRate: v('bizLateFeeRate').replace(/%/g, ''),
         contractLender: !!(document.getElementById('bizContractLender') && document.getElementById('bizContractLender').checked),
+        qrConfigured: true,
         qr
     };
 }
