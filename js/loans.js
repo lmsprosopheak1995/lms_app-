@@ -352,8 +352,14 @@ function buildFixedSchedule(loan) {
       default: monthlyRate = rate;
   }
 
+  // calculationType 'days' = short loans (days / weeks): simple interest on the REAL number of days between
+  // two due dates (loan date -> 1st due date -> 2nd due date ...), at the daily equivalent of the chosen rate unit.
+  // Principal is split equally (no annuity) and extra principal payments are not re-amortised for this type.
+  const byDays = loan.calculationType === 'days';
+  let prevDueDate = parseDate(loan.loanDate);
+
   let annuityPayment = 0;
-  if (loan.interestRateType !== 'fixed' && loan.paymentMethod === 'annuity' && monthlyRate > 0) {
+  if (!byDays && loan.interestRateType !== 'fixed' && loan.paymentMethod === 'annuity' && monthlyRate > 0) {
       annuityPayment = balance * (monthlyRate * Math.pow(1 + monthlyRate, term)) / (Math.pow(1 + monthlyRate, term) - 1);
   }
 
@@ -381,7 +387,13 @@ function buildFixedSchedule(loan) {
           isAdjusted = true;
       }
 
-      let interest = loan.interestRateType === 'fixed' ? (Number(loan.interestRate) || 0) : balance * monthlyRate;
+      let interest;
+      if (byDays && loan.interestRateType !== 'fixed') {
+          const periodDays = Math.max(0, Math.round((pmtDate.getTime() - prevDueDate.getTime()) / 86400000));
+          interest = balance * getDailyRate(loan) * periodDays;
+      } else {
+          interest = loan.interestRateType === 'fixed' ? (Number(loan.interestRate) || 0) : balance * monthlyRate;
+      }
       // Optional: waive interest on installment #1 only (see "waiveFirstInterest" loan form
       // checkbox). For an annuity loan this means installment #1's fixed payment amount goes
       // almost entirely to principal instead of interest, same as any other interest reduction.
@@ -439,10 +451,11 @@ function buildFixedSchedule(loan) {
       const total = totalDueBeforeLate + lateInterest + penalty;
       const remainingAmount = isPayoffSettled ? 0 : total - paidAmount;
       balance -= principal;
+      prevDueDate = new Date(pmtDate);
 
       schedule.push({ index: i, date: pmtDate.toISOString().split('T')[0], principal, interest, lateInterest, penalty, serviceFee, adminFee, insuranceFee, total, balance: isPayoffSettled ? 0 : (balance < 0.005 ? 0 : balance), status, isAdjusted, paidAmount, remainingAmount, daysLate: daysLate > 0 ? daysLate : 0 });
   }
-  return applyExtraPrincipalPayments(loan, schedule, monthlyRate);
+  return byDays ? schedule : applyExtraPrincipalPayments(loan, schedule, monthlyRate);
 }
 
 function buildDynamicSchedule(loan) {
