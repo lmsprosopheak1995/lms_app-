@@ -1284,7 +1284,18 @@
       </div>
     </div>
 
-    <div class="modal" id="pawnActionModal">
+    <div class="modal" id="loanPreviewModal">
+    <div class="modal-content modal-lg">
+      <h4><i class="fas fa-eye"></i> មើលតារាងបង់ប្រាក់ជាមុន (មិនទាន់រក្សាទុក)</h4>
+      <div id="loanPreviewContent"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-success" onclick="saveLoanFromPreview()"><i class="fas fa-save"></i> រក្សាទុកកម្ចីនេះ</button>
+        <button type="button" class="btn btn-muted" onclick="closeLoanPreview()">បិទ (កែតម្លៃ)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="pawnActionModal">
       <div class="modal-content modal-lg">
         <h4 id="pwnTxTitle"><i class="fas fa-gem"></i> ប្រតិបត្តិការបញ្ចាំ</h4>
         <div id="pwnTxInfo" class="summary-grid" style="margin-bottom: 16px;"></div>
@@ -1410,6 +1421,7 @@
 
         <div class="modal-actions" id="formActions">
             <button type="submit" id="saveLoanBtn" class="btn btn-success"><i class="fas fa-save"></i> រក្សាទុក</button>
+  <button type="button" id="previewLoanBtn" class="btn btn-info" onclick="previewLoanSchedule()"><i class="fas fa-eye"></i> មើលជាមុន</button>
             <button type="button" id="resetForm" class="btn btn-muted"><i class="fas fa-eraser"></i> សម្អាតទម្រង់</button>
             <button type="button" id="refinanceBtn" class="btn btn-manager" style="display:none;" onclick="initiateRefinance()"><i class="fas fa-sync-alt"></i> កែលម្អកម្ចី</button>
             <button type="button" id="payoffBtn" class="btn btn-info" style="display:none;" onclick="openPayoffModal()"><i class="fas fa-fast-forward"></i> Early Payoff</button>
@@ -1846,6 +1858,7 @@
   <script src="js/pawn.js"></script>
   <script src="js/loan-precheck.js"></script>
   <script src="js/business-profile.js"></script>
+  <script src="js/loan-preview.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/cloud-sync.js"></script>
   <script src="js/db.js"></script>
