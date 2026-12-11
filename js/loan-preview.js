@@ -97,11 +97,58 @@ function renderLoanPreviewHtml(loan, rows) {
         <p style="font-size:12px;opacity:.8;margin:8px 0 0;"><i class="fas fa-info-circle"></i> នេះគឺជាការមើលជាមុនតាមតម្លៃក្នុងទម្រង់ មិនទាន់ត្រូវបានរក្សាទុកទេ។</p>`;
 }
 
+let __loanPreviewLoan = null;      // the loan (built from the form) that the open preview shows
+
 function previewLoanSchedule() {
     const built = buildLoanPreview();
     if (!built) return;
+    __loanPreviewLoan = built.loan;
     document.getElementById('loanPreviewContent').innerHTML = renderLoanPreviewHtml(built.loan, built.rows);
     document.getElementById('loanPreviewModal').style.display = 'flex';
+}
+
+// ---------------------------------------------------------------------
+// Print BEFORE saving: the same three printouts as a saved loan (standard schedule, bank format, contract),
+// built by the existing functions in loans.js from the previewed values.
+// ---------------------------------------------------------------------
+const LOAN_PREVIEW_DRAFT_MARK = true;   // true = a red "ព្រាង — មិនទាន់រក្សាទុក" line is printed on top; set false for a clean paper
+
+const LOAN_PREVIEW_PRINTERS = {
+    standard: { fn: 'buildLoanScheduleHtml', call: l => buildLoanScheduleHtml(l, 'full', 'a4') },
+    bank:     { fn: 'buildBankFormatScheduleHtml', call: l => buildBankFormatScheduleHtml(l) },
+    contract: { fn: 'buildLoanContractHtml', call: l => buildLoanContractHtml(l) }
+};
+
+function printLoanPreview(kind) {
+    const spec = LOAN_PREVIEW_PRINTERS[kind];
+    const loan = __loanPreviewLoan;
+    if (!spec || !loan) return;
+    if (typeof window[spec.fn] !== 'function') { showToast('កំណែ loans.js នេះមិនមានទម្រង់បោះពុម្ពនេះទេ', 'error'); return; }
+
+    // The number shown in the form (next number, or the real one when editing) replaces the temporary id on paper.
+    const idField = document.getElementById('loanId');
+    const shownId = idField && String(idField.value || '').trim() ? String(idField.value).trim() : 'ព្រាង';
+    let built;
+    try {
+        if (typeof scheduleCache !== 'undefined') delete scheduleCache['__preview__'];
+        built = spec.call(loan);
+    } catch (e) {
+        console.error('Preview print failed:', e);
+        showToast('មិនអាចរៀបចំឯកសារបោះពុម្ពបានទេ', 'error');
+        return;
+    } finally {
+        if (typeof scheduleCache !== 'undefined') delete scheduleCache['__preview__'];   // never leave a preview schedule in the cache
+    }
+    const swap = t => String(t == null ? '' : t).split('__preview__').join(shownId);
+    const draft = LOAN_PREVIEW_DRAFT_MARK
+        ? '<div style="text-align:center;color:#c00;font-weight:bold;border:1px dashed #c00;padding:4px;margin:0 0 8px;font-size:12px;">ព្រាង — មិនទាន់រក្សាទុកក្នុងប្រព័ន្ធ</div>' : '';
+
+    // no 'noopener' (same reason as in loans.js: window.open would return null)
+    const w = window.open('', '_blank');
+    if (!w) { showToast('សូមអនុញ្ញាត Pop-up (Allow Pop-ups) សម្រាប់គេហទំព័រនេះ ដើម្បីអាច Print បាន', 'error'); return; }
+    w.document.write(`<html><head><meta charset="utf-8"><title>${swap(built.titleText)}</title><style>${built.pageStyle}</style></head><body>${draft}${swap(built.bodyHtml)}</body></html>`);
+    w.document.close();
+    setTimeout(() => { w.focus(); w.print(); w.close(); }, 400);
 }
 
 function closeLoanPreview() {
