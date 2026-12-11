@@ -1288,6 +1288,11 @@
     <div class="modal-content modal-lg">
       <h4><i class="fas fa-eye"></i> មើលតារាងបង់ប្រាក់ជាមុន (មិនទាន់រក្សាទុក)</h4>
       <div id="loanPreviewContent"></div>
+      <div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;">
+        <button type="button" class="btn btn-info" onclick="printLoanPreview('standard')"><i class="fas fa-print"></i> បោះពុម្ពតារាង</button>
+        <button type="button" class="btn btn-info" onclick="printLoanPreview('bank')"><i class="fas fa-print"></i> ទម្រង់ធនាគារ</button>
+        <button type="button" class="btn btn-info" onclick="printLoanPreview('contract')"><i class="fas fa-file-contract"></i> កិច្ចសន្យា</button>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-success" onclick="saveLoanFromPreview()"><i class="fas fa-save"></i> រក្សាទុកកម្ចីនេះ</button>
         <button type="button" class="btn btn-muted" onclick="closeLoanPreview()">បិទ (កែតម្លៃ)</button>
